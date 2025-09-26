@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>验证码测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        button {
+            padding: 10px 20px;
+            margin: 10px 5px;
+            cursor: pointer;
+        }
+        .result {
+            margin: 10px 0;
+            padding: 10px;
+            border-radius: 3px;
+        }
+        .success {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        #captchaImage {
+            max-width: 200px;
+            border: 1px solid #ccc;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>验证码API测试</h1>
+    
+    <div class="test-section">
+        <h3>1. 健康检查测试</h3>
+        <button onclick="testHealth()">测试健康检查</button>
+        <div id="healthResult" class="result"></div>
+    </div>
+    
+    <div class="test-section">
+        <h3>2. 纯净验证码测试</h3>
+        <button onclick="testPureCaptcha()">获取纯净验证码</button>
+        <button onclick="testPureHello()">测试Hello接口</button>
+        <div id="pureCaptchaResult" class="result"></div>
+        <div id="pureCaptchaDisplay"></div>
+    </div>
+    
+    <div class="test-section">
+        <h3>3. 基础验证码测试</h3>
+        <button onclick="testBasicCaptcha()">获取基础验证码</button>
+        <div id="basicCaptchaResult" class="result"></div>
+        <div id="basicCaptchaDisplay"></div>
+    </div>
+    
+    <div class="test-section">
+        <h3>3. 简单验证码测试</h3>
+        <button onclick="testSimpleCaptcha()">获取简单验证码</button>
+        <div id="simpleCaptchaResult" class="result"></div>
+        <div id="captchaDisplay"></div>
+    </div>
+    
+    <div class="test-section">
+        <h3>3. 原始验证码测试</h3>
+        <button onclick="testOriginalCaptcha()">获取原始验证码</button>
+        <div id="originalCaptchaResult" class="result"></div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8080/api';
+        
+        async function testHealth() {
+            const resultDiv = document.getElementById('healthResult');
+            try {
+                const response = await fetch(`${API_BASE}/test/health`, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.className = 'result success';
+                    resultDiv.innerHTML = `成功: ${JSON.stringify(data, null, 2)}`;
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.innerHTML = `错误 ${response.status}: ${JSON.stringify(data, null, 2)}`;
+                }
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.innerHTML = `网络错误: ${error.message}`;
+            }
+        }
+        
+        async function testPureCaptcha() {
+            const resultDiv = document.getElementById('pureCaptchaResult');
+            const displayDiv = document.getElementById('pureCaptchaDisplay');
+            
+            try {
+                console.log('=== 开始测试纯净验证码 ===');
+                const response = await fetch(`${API_BASE}/pure-captcha/generate`, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json'
+                    }
+                });
+                
+                console.log('响应状态:', response.status);
+                console.log('响应头:', [...response.headers.entries()]);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    console.log('响应数据:', data);
+                    
+                    resultDiv.className = 'result success';
+                    resultDiv.innerHTML = `成功: ${JSON.stringify(data, null, 2)}`;
+                    
+                    if (data.data && data.data.captchaCode) {
+                        displayDiv.innerHTML = `<div style="padding:10px;border:1px solid #ccc;background:#f9f9f9;">验证码: <strong>${data.data.captchaCode}</strong></div>`;
+                    }
+                } else {
+                    const responseText = await response.text();
+                    console.log('错误响应文本:', responseText);
+                    
+                    resultDiv.className = 'result error';
+                    resultDiv.innerHTML = `错误 ${response.status}:<br>响应体: ${responseText}`;
+                }
+            } catch (error) {
+                console.error('请求异常:', error);
+                resultDiv.className = 'result error';
+                resultDiv.innerHTML = `网络错误: ${error.message}`;
+            }
+        }
+        
+        async function testPureHello() {
+            const resultDiv = document.getElementById('pureCaptchaResult');
+            
+            try {
+                console.log('=== 开始测试Hello接口 ===');
+                const response = await fetch(`${API_BASE}/pure-captcha/hello`, {
+                    method: 'GET'
+                });
+                
+                console.log('响应状态:', response.status);
+                
+                if (response.ok) {
+                    const responseText = await response.text();
+                    console.log('响应数据:', responseText);
+                    
+                    resultDiv.className = 'result success';
+                    resultDiv.innerHTML = `Hello接口成功: ${responseText}`;
+                } else {
+                    const responseText = await response.text();
+                    console.log('错误响应文本:', responseText);
+                    
+                    resultDiv.className = 'result error';
+                    resultDiv.innerHTML = `Hello接口错误 ${response.status}: ${responseText}`;
+                }
+            } catch (error) {
+                console.error('请求异常:', error);
+                resultDiv.className = 'result error';
+                resultDiv.innerHTML = `Hello接口网络错误: ${error.message}`;
+            }
+        }
+        
+        async function testBasicCaptcha() {
+            const resultDiv = document.getElementById('basicCaptchaResult');
+            const displayDiv = document.getElementById('basicCaptchaDisplay');
+            
+            try {
+                console.log('=== 开始测试基础验证码 ===');
+                const response = await fetch(`${API_BASE}/basic-captcha/generate`, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                console.log('响应状态:', response.status);
+                console.log('响应头:', [...response.headers.entries()]);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    console.log('响应数据:', data);
+                    
+                    resultDiv.className = 'result success';
+                    resultDiv.innerHTML = `成功: ${JSON.stringify(data, null, 2)}`;
+                    
+                    if (data.data && data.data.captchaCode) {
+                        displayDiv.innerHTML = `<div style="padding:10px;border:1px solid #ccc;background:#f9f9f9;">验证码: <strong>${data.data.captchaCode}</strong></div>`;
+                    }
+                } else {
+                    const responseText = await response.text();
+                    console.log('错误响应文本:', responseText);
+                    
+                    resultDiv.className = 'result error';
+                    resultDiv.innerHTML = `错误 ${response.status}:<br>响应体: ${responseText}`;
+                }
+            } catch (error) {
+                console.error('请求异常:', error);
+                resultDiv.className = 'result error';
+                resultDiv.innerHTML = `网络错误: ${error.message}`;
+            }
+        }
+        
+        async function testSimpleCaptcha() {
+            const resultDiv = document.getElementById('simpleCaptchaResult');
+            const displayDiv = document.getElementById('captchaDisplay');
+            
+            try {
+                console.log('=== 开始测试简单验证码 ===');
+                const response = await fetch(`${API_BASE}/simple-captcha/generate`, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                console.log('响应状态:', response.status);
+                console.log('响应头:', [...response.headers.entries()]);
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    console.log('响应数据:', data);
+                    
+                    resultDiv.className = 'result success';
+                    resultDiv.innerHTML = `成功: ${JSON.stringify(data, null, 2)}`;
+                    
+                    if (data.data && data.data.captchaImage) {
+                        displayDiv.innerHTML = `<img id="captchaImage" src="${data.data.captchaImage}" alt="验证码">`;
+                    }
+                } else {
+                    const responseText = await response.text();
+                    console.log('错误响应文本:', responseText);
+                    
+                    resultDiv.className = 'result error';
+                    resultDiv.innerHTML = `错误 ${response.status}:<br>响应头: ${JSON.stringify([...response.headers.entries()], null, 2)}<br>响应体: ${responseText}`;
+                }
+            } catch (error) {
+                console.error('请求异常:', error);
+                resultDiv.className = 'result error';
+                resultDiv.innerHTML = `网络错误: ${error.message}<br>详情: ${JSON.stringify(error, Object.getOwnPropertyNames(error), 2)}`;
+            }
+        }
+        
+        async function testOriginalCaptcha() {
+            const resultDiv = document.getElementById('originalCaptchaResult');
+            
+            try {
+                const response = await fetch(`${API_BASE}/captcha/generate`, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultDiv.className = 'result success';
+                    resultDiv.innerHTML = `成功: ${JSON.stringify(data, null, 2)}`;
+                } else {
+                    resultDiv.className = 'result error';
+                    resultDiv.innerHTML = `错误 ${response.status}: ${JSON.stringify(data, null, 2)}`;
+                }
+            } catch (error) {
+                resultDiv.className = 'result error';
+                resultDiv.innerHTML = `网络错误: ${error.message}`;
+            }
+        }
+    </script>
+</body>
+</html>
